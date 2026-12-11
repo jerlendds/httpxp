@@ -357,12 +357,22 @@ pub fn client_options(mut b: ClientBuilder, d: &Bound<'_, PyDict>) -> PyResult<C
                     Some(duration(&v)?)
                 })
             }
+            // TCP_USER_TIMEOUT is a Linux socket option; wreq only offers it there.
+            #[cfg(any(target_os = "android", target_os = "fuchsia", target_os = "linux"))]
             "tcp_user_timeout" => {
                 b = b.tcp_user_timeout(if v.is_none() {
                     None
                 } else {
                     Some(duration(&v)?)
                 })
+            }
+            #[cfg(not(any(target_os = "android", target_os = "fuchsia", target_os = "linux")))]
+            "tcp_user_timeout" => {
+                if !v.is_none() {
+                    return Err(value_error(
+                        "tcp_user_timeout is only supported on Linux, Android and Fuchsia",
+                    ));
+                }
             }
             "tcp_linger" => {
                 b = b.tcp_linger(if v.is_none() {
